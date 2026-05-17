@@ -1,0 +1,46 @@
+<div class="panel-header">
+  <i class="bi bi-journal-text me-2"></i>Sources
+  @if (sources.length > 0) {
+    <span class="badge bg-primary ms-1 rounded-pill">{{ sources.length }}</span>
+  }
+</div>
+
+<div class="sources-list">
+  @if (loading) {
+    <div class="text-center py-4">
+      <div class="spinner-border text-primary spinner-border-sm"></div>
+      <div class="small text-muted mt-2">Finding relevant chunks…</div>
+    </div>
+  } @else if (sources.length === 0) {
+    <div class="empty-state" style="min-height: 200px;">
+      <i class="bi bi-search"></i>
+      <p class="small text-muted mt-2">Sources used to answer your question will appear here.</p>
+    </div>
+  } @else {
+    @for (source of sources; track source.chunkId) {
+      <div class="source-card" (click)="toggle(source.chunkId)">
+        <div class="source-doc">
+          <i class="bi bi-file-earmark-text me-1"></i>{{ source.documentName }}
+        </div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="source-score" [style.background]="scoreColor(source.similarityScore)">
+            {{ scoreLabel(source.similarityScore) }} · {{ (source.similarityScore * 100).toFixed(0) }}%
+          </span>
+          @if (source.pageNumber > 0) {
+            <span class="source-score">Page {{ source.pageNumber }}</span>
+          }
+        </div>
+        <div class="source-excerpt">
+          @if (expandedId === source.chunkId) {
+            {{ source.contentExcerpt }}
+          } @else {
+            {{ source.contentExcerpt.slice(0, 120) }}{{ source.contentExcerpt.length > 120 ? '…' : '' }}
+          }
+        </div>
+        <div class="text-end mt-1" style="font-size: 0.7rem; color: #adb5bd;">
+          {{ expandedId === source.chunkId ? 'Show less' : 'Show more' }}
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -1,0 +1,109 @@
+<div class="chat-panel">
+
+  <!-- Conversation selector bar -->
+  <div class="conversation-selector">
+    <div class="dropdown flex-grow-1">
+      <button class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 text-start"
+              (click)="showConversations.set(!showConversations())">
+        <i class="bi bi-chat-dots me-2"></i>
+        <span class="text-truncate" style="max-width: 200px; display: inline-block; vertical-align: middle;">
+          {{ activeConversationTitle() }}
+        </span>
+      </button>
+
+      @if (showConversations()) {
+        <div class="dropdown-menu show w-100 conversation-dropdown">
+          <button class="dropdown-item text-primary fw-medium" (click)="newConversation()">
+            <i class="bi bi-plus-circle me-2"></i>New Conversation
+          </button>
+          @if (conversations().length > 0) {
+            <div class="dropdown-divider"></div>
+            @for (conv of conversations(); track conv.id) {
+              <div class="dropdown-item" (click)="selectConversation(conv.id)"
+                   [class.active]="conv.id === activeConversationId()">
+                <i class="bi bi-chat-square-text me-2 text-muted"></i>
+                <span class="conv-title">{{ conv.title }}</span>
+                <button class="btn conv-delete" (click)="deleteConversation(conv.id, $event)" title="Delete">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <span class="text-muted small">
+      {{ conversations().length }} conversation{{ conversations().length !== 1 ? 's' : '' }}
+    </span>
+  </div>
+
+  <!-- Messages area -->
+  <div class="messages-container" (click)="showConversations.set(false)">
+    @if (loadingMessages()) {
+      <div class="text-center py-5">
+        <div class="spinner-border text-primary"></div>
+      </div>
+    } @else if (messages().length === 0) {
+      <div class="empty-state">
+        <i class="bi bi-chat-heart"></i>
+        <h5>Start a conversation</h5>
+        <p class="text-muted small">Upload documents and ask questions about them.</p>
+      </div>
+    } @else {
+      @for (msg of messages(); track msg.id) {
+        <div class="message-bubble" [class.user-message]="msg.role === 'user'"
+             [class.assistant-message]="msg.role === 'assistant'">
+          <div class="bubble-avatar">
+            @if (msg.role === 'user') { <i class="bi bi-person-fill text-primary"></i> }
+            @else { <i class="bi bi-robot text-success"></i> }
+          </div>
+          <div class="bubble-content">
+            <div class="message-text">{{ msg.content }}</div>
+            <div class="message-time">{{ formatTime(msg.createdAt) }}</div>
+          </div>
+        </div>
+      }
+
+      @if (sending()) {
+        <div class="message-bubble assistant-message">
+          <div class="bubble-avatar">
+            <i class="bi bi-robot text-success"></i>
+          </div>
+          <div class="bubble-content">
+            <div class="typing-indicator">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div #messagesEnd></div>
+    }
+  </div>
+
+  <!-- Input area -->
+  <div class="chat-input-area">
+    <div class="input-group">
+      <textarea class="form-control border-0" rows="1"
+                placeholder="Ask a question about your documents… (Enter to send, Shift+Enter for newline)"
+                [value]="question()"
+                (input)="question.set($any($event.target).value)"
+                (keydown)="onKeydown($event)"
+                [disabled]="sending()"></textarea>
+      <button class="btn btn-primary send-btn" (click)="send()"
+              [disabled]="!question().trim() || sending()">
+        @if (sending()) {
+          <span class="spinner-border spinner-border-sm"></span>
+        } @else {
+          <i class="bi bi-send-fill"></i>
+        }
+      </button>
+    </div>
+    <div class="text-center mt-1">
+      <small class="text-muted" style="font-size: 0.72rem;">
+        Powered by GPT-4 · Answers based on your uploaded documents
+      </small>
+    </div>
+  </div>
+</div>

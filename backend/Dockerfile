@@ -1,0 +1,20 @@
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+
+COPY DocumentQA.API/DocumentQA.API.csproj DocumentQA.API/
+RUN dotnet restore DocumentQA.API/DocumentQA.API.csproj
+
+COPY DocumentQA.API/ DocumentQA.API/
+WORKDIR /src/DocumentQA.API
+RUN dotnet publish -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+WORKDIR /app
+EXPOSE 8080
+
+COPY --from=build /app/publish .
+
+ENV ASPNETCORE_URLS=http://+:8080
+ENV ASPNETCORE_ENVIRONMENT=Production
+
+ENTRYPOINT ["dotnet", "DocumentQA.API.dll"]

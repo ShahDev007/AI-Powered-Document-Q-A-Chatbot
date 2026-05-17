@@ -1,0 +1,62 @@
+<div class="panel-header">
+  <i class="bi bi-folder2-open me-2"></i>Documents
+</div>
+
+<!-- Upload zone -->
+<div class="upload-zone" [class.drag-over]="dragOver()"
+     (dragover)="onDragOver($event)" (dragleave)="onDragLeave()" (drop)="onDrop($event)"
+     (click)="fileInput.click()">
+  @if (uploading()) {
+    <span class="spinner-border spinner-border-sm text-primary"></span>
+    <span class="ms-2 small">Uploading…</span>
+  } @else {
+    <i class="bi bi-cloud-upload"></i>
+    <span>Drop file or click to upload</span>
+    <small class="d-block mt-1" style="font-size: 0.75rem;">PDF, TXT, MD · max 50 MB</small>
+  }
+</div>
+<input #fileInput type="file" hidden accept=".pdf,.txt,.md" (change)="onFileSelected($event)">
+
+@if (error()) {
+  <div class="mx-2 mb-2">
+    <div class="alert alert-danger py-1 px-2 small mb-0">{{ error() }}</div>
+  </div>
+}
+
+<!-- Document list -->
+<div class="document-list">
+  @if (documents().length === 0) {
+    <div class="text-center py-4" style="color: #6c7086; font-size: 0.82rem;">
+      <i class="bi bi-file-earmark-text d-block mb-2" style="font-size: 1.5rem;"></i>
+      No documents yet
+    </div>
+  }
+
+  @for (doc of documents(); track doc.id) {
+    <div class="document-item">
+      <i class="bi" [class.bi-file-earmark-pdf]="doc.contentType === 'application/pdf'"
+                    [class.bi-file-earmark-text]="doc.contentType !== 'application/pdf'"
+                    style="color: #cba6f7; flex-shrink: 0;"></i>
+      <span class="doc-name" [title]="doc.originalFileName">{{ doc.originalFileName }}</span>
+
+      <span class="doc-status" [class]="'status-' + doc.status.toLowerCase()">
+        @if (doc.status === 'Processing') {
+          <span class="spinner-border spinner-border-sm" style="width: 0.5rem; height: 0.5rem;"></span>
+        }
+        {{ doc.status }}
+      </span>
+
+      <button class="btn btn-link btn-sm p-0 text-danger ms-1" style="line-height: 1;"
+              (click)="deleteDocument(doc.id)" title="Delete">
+        <i class="bi bi-trash3" style="font-size: 0.8rem;"></i>
+      </button>
+    </div>
+  }
+</div>
+
+@if (documents().length > 0) {
+  <div class="px-3 py-2" style="border-top: 1px solid #313244; font-size: 0.75rem; color: #6c7086;">
+    {{ documents().length }} document{{ documents().length !== 1 ? 's' : '' }} ·
+    {{ documents().filter(d => d.status === 'Ready').length }} ready
+  </div>
+}

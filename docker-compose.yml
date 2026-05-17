@@ -1,0 +1,56 @@
+version: '3.9'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: dqa-sqlserver
+    environment:
+      SA_PASSWORD: "YourStrong@Password123"
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Password123' -Q 'SELECT 1' -C || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: dqa-backend
+    ports:
+      - "5000:8080"
+    environment:
+      - ConnectionStrings__DefaultConnection=Server=sqlserver,1433;Database=DocumentQA;User Id=sa;Password=YourStrong@Password123;TrustServerCertificate=True;ConnectRetryCount=10;ConnectRetryInterval=5
+      - JwtSettings__Secret=${JWT_SECRET:-super-secret-jwt-key-at-least-32-chars-long}
+      - JwtSettings__Issuer=DocumentQA
+      - JwtSettings__Audience=DocumentQAUsers
+      - JwtSettings__ExpiryDays=7
+      - OpenAI__ApiKey=${OPENAI_API_KEY}
+      - OpenAI__EmbeddingModel=text-embedding-3-small
+      - OpenAI__ChatModel=gpt-4o
+      - ASPNETCORE_ENVIRONMENT=Production
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: dqa-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend
+    restart: on-failure
+
+volumes:
+  sqlserver_data:
